@@ -1,4 +1,5 @@
 const REPO_URL = "https://github.com/eminesf/proxys-lorcana";
+export const AUTHOR_URL = "https://www.linkedin.com/in/emilianodasilveira/";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -55,6 +56,17 @@ export function AboutPage() {
         <p>
           <strong>Proxies não são para venda.</strong> Use para jogar com a comunidade, respeitando as regras da sua
           liga ou loja. Se você curte o jogo, apoie a sua loja comprando as cartas originais.
+        </p>
+      </Section>
+
+      <Section title="Quem fez">
+        <p>
+          O site foi criado por um jogador de Lorcana que também é programador, para ajudar a comunidade a crescer.
+          Sugestões e correções são bem-vindas:{" "}
+          <a href={AUTHOR_URL} target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-4">
+            fale comigo no LinkedIn
+          </a>
+          .
         </p>
       </Section>
 

@@ -7,7 +7,7 @@ import { ALL, Filters, inFormat, type FilterState } from "./components/Filters";
 import { CardTile } from "./components/CardTile";
 import { CardDetail } from "./components/CardDetail";
 import { CartSidebar } from "./components/CartSidebar";
-import { AboutPage } from "./components/AboutPage";
+import { AboutPage, AUTHOR_URL } from "./components/AboutPage";
 import { resolveTranslation, useLocalTranslations, type TranslationSource } from "./lib/translate";
 import { Button } from "@/components/ui/button";
 
@@ -173,6 +173,12 @@ function AppContent() {
         Projeto de fãs, sem fins lucrativos · Sem ligação com a Disney ou a Ravensburger ·{" "}
         <a href="#/sobre" className="text-primary underline-offset-4 hover:underline">
           Sobre nós
+        </a>
+        <br className="sm:hidden" />
+        <span className="hidden sm:inline"> · </span>
+        Criado por um jogador e programador ·{" "}
+        <a href={AUTHOR_URL} target="_blank" rel="noopener noreferrer" className="text-primary underline-offset-4 hover:underline">
+          LinkedIn
         </a>
       </footer>
       <CartSidebar open={cartOpen} onClose={() => setCartOpen(false)} />
