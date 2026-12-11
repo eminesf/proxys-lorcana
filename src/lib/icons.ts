@@ -47,8 +47,8 @@ export const ICONS: Record<IconKind, IconLayer[]> = {
   // Exaurir: disco cheio com seta circular vazada.
   E: [
     { d: circle(12, 12, 11.5), color: "ink" },
-    { d: "M16.6 9.2A5.6 5.6 0 1 0 17.4 14", color: "paper", stroke: 2.3 },
-    { d: "M14.4 7.4L19.4 7.6L17.6 12.2Z", color: "paper" },
+    { d: "M15.6 8.4A6 6 0 1 0 16.6 15.9", color: "paper", stroke: 3 },
+    { d: "M19.4 11.4L18.4 5.4L13.6 9.4Z", color: "paper" },
   ],
   I: [{ d: inkPath(), color: "ink", evenOdd: true }],
   S: [{ d: strengthPath(), color: "ink", evenOdd: true }],
@@ -67,7 +67,7 @@ export const ICONS: Record<IconKind, IconLayer[]> = {
 };
 
 /** Escala extra por icone: lore, forca e vontade pareciam pequenos ao lado do texto. */
-export const ICON_SCALE: Record<IconKind, number> = { E: 1, I: 1, S: 1.3, W: 1.3, L: 1.6 };
+export const ICON_SCALE: Record<IconKind, number> = { E: 1.25, I: 1.2, S: 1.3, W: 1.3, L: 1.6 };
 
 const pathCache = new Map<string, Path2D>();
 function toPath2D(d: string) {
