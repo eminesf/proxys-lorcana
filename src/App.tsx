@@ -35,7 +35,6 @@ function CardsPage({ catalog }: { catalog: Catalog }) {
     set: ALL,
     ink: ALL,
     type: ALL,
-    onlyTranslated: false,
   });
   const [limit, setLimit] = useState(PAGE);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
@@ -73,12 +72,11 @@ function CardsPage({ catalog }: { catalog: Catalog }) {
 
   const filtered = useMemo(() => {
     const terms = normalize(filters.query).split(/\s+/).filter(Boolean);
-    return indexed.filter(({ card, haystack, source }) => {
+    return indexed.filter(({ card, haystack }) => {
       if (!inFormat(card.setCode, filters.format)) return false;
       if (filters.set !== ALL && card.setCode !== filters.set) return false;
       if (filters.ink !== ALL && card.ink !== filters.ink && !card.inks?.includes(filters.ink)) return false;
       if (filters.type !== ALL && !card.type.includes(filters.type)) return false;
-      if (filters.onlyTranslated && source === "none") return false;
       return terms.every((t) => haystack.includes(t));
     });
   }, [indexed, filters]);

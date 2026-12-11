@@ -2,8 +2,6 @@ import { useRef } from "react";
 import { Search, X } from "lucide-react";
 import type { CardSet } from "@/types";
 import { Input } from "@/components/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -21,7 +19,6 @@ export interface FilterState {
   set: string;
   ink: string;
   type: string;
-  onlyTranslated: boolean;
 }
 
 export const ALL = "all";
@@ -215,11 +212,7 @@ export function Filters({ value, onChange, sets, resultCount }: FiltersProps) {
         <FilterSelect label="Coleção" value={value.set} onChange={(v) => set("set", v)} groups={setGroups} />
         <FilterSelect label="Tinta" value={value.ink} onChange={(v) => set("ink", v)} groups={inkGroups} />
         <FilterSelect label="Tipo" value={value.type} onChange={(v) => set("type", v)} groups={typeGroups} />
-        <div className="col-span-2 flex items-center justify-between gap-4 lg:col-span-1 lg:justify-end">
-          <Label className="flex cursor-pointer items-center gap-2 font-normal">
-            <Checkbox checked={value.onlyTranslated} onCheckedChange={(c) => set("onlyTranslated", c === true)} />
-            Só traduzidas
-          </Label>
+        <div className="col-span-2 flex items-center justify-end gap-4 lg:col-span-1">
           <span className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">{resultCount} cartas</span>
         </div>
       </div>
