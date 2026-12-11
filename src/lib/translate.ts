@@ -75,8 +75,8 @@ export function canOverlay(card: Card): boolean {
 }
 
 export const SOURCE_LABEL: Record<TranslationSource, string> = {
-  local: "PT-BR (sua edição)",
-  pt: "PT-BR",
+  local: "Sua edição",
+  pt: "Traduzida",
   none: "Só em inglês",
 };
 

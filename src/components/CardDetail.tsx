@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { CardText } from "./CardText";
+import { FlagBR, FlagUS } from "./Flags";
 import { cn } from "@/lib/utils";
 
 interface CardDetailProps {
@@ -190,20 +191,22 @@ function DetailBody({ card, setName, onPrev, onNext, onClose }: Omit<CardDetailP
 
   const toggleRow = (
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-full bg-muted p-1">
+          <div className="inline-flex rounded-full border border-border bg-background/60 p-1">
             {[
-              { pt: false, label: "Original" },
-              { pt: true, label: "PT-BR" },
+              { pt: false, label: "EN-US", Flag: FlagUS, active: "bg-blue-700 text-white shadow" },
+              { pt: true, label: "PT-BR", Flag: FlagBR, active: "bg-emerald-600 text-white shadow" },
             ].map((o) => (
               <button
                 key={o.label}
                 disabled={o.pt && !(translated && overlayOk && tr.text)}
                 onClick={() => setShowPt(o.pt)}
+                aria-pressed={showingPt === o.pt}
                 className={cn(
-                  "rounded-full px-4 py-1 text-sm transition-colors disabled:opacity-40",
-                  showingPt === o.pt ? "bg-primary font-semibold text-primary-foreground" : "text-muted-foreground"
+                  "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm transition-colors disabled:opacity-40",
+                  showingPt === o.pt ? cn(o.active, "font-semibold") : "text-muted-foreground hover:text-foreground"
                 )}
               >
+                <o.Flag className="h-3 w-[1.15rem] shrink-0 rounded-[2px] ring-1 ring-black/20" />
                 {o.label}
               </button>
             ))}
