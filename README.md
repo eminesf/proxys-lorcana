@@ -1,7 +1,7 @@
 # Proxy Lorcana POA
 
 Site sem fins lucrativos para imprimir proxies de Disney Lorcana **em português**, feito para
-as ligas de Porto Alegre (até 12 proxies por deck).
+a comunidade de Porto Alegre e para quem mais quiser jogar sem a barreira do idioma.
 
 ## Como funciona
 
@@ -11,35 +11,39 @@ as ligas de Porto Alegre (até 12 proxies por deck).
 - **Imagens:** carregadas da Lorcast. Para desenhar no canvas, passam por `/card-img/*`, que é
   um rewrite no `vercel.json` e um proxy no `vite.config.ts`.
 - **Tradução:** o texto em PT-BR é desenhado por cima da caixa de texto da carta original
-  (`src/lib/renderCard.ts`). A ordem de prioridade é:
-  1. edição local do usuário (fica salva só no navegador);
-  2. tradução curada em `src/data/pt-BR.json`;
-  3. tradução automática das palavras-chave e lembretes, usando `src/data/glossary.ts`.
-  Cartas com texto que ainda não foi traduzido saem em inglês.
-  Só o texto de habilidades é traduzido. O texto de história (flavor) continua em inglês, e o
-  separador entre os dois é copiado da própria carta original.
+  (`src/lib/renderCard.ts`). A tradução é feita por frase: `src/data/pt-BR.lines.json` é um
+  dicionário de frase em inglês para frase em português, e todas as cartas com a mesma frase
+  usam a mesma tradução. Lembretes de palavras-chave e de canções que não estão no dicionário
+  são gerados por `src/data/glossary.ts`. Se o usuário editar uma carta, a edição fica salva só
+  no navegador dele e tem prioridade.
+  As palavras-chave (Evasive, Bodyguard, Singer…) e as classificações continuam em inglês e em
+  negrito, porque fazem parte da dinâmica do jogo; só a explicação delas é traduzida. O texto
+  de história (flavor) também continua em inglês, e o separador entre os dois é copiado da
+  própria carta original.
 - **PDF:** gerado no navegador com jsPDF, com 9 cartas por folha A4 e guias de corte.
 
 ## Contribuindo com traduções
 
-No site, abra a carta, clique em **Traduzir esta carta**, confira a prévia e depois em
-**Copiar JSON da tradução**. Cole o resultado em `src/data/pt-BR.json`. A chave é
-`"Nome - Versão"`, e todas as impressões da mesma carta usam a mesma tradução.
+Para corrigir uma frase em todas as cartas, edite `src/data/pt-BR.lines.json`. A chave é a
+frase original em inglês, e o valor é a tradução.
+
+Quando sair coleção nova, rode `npm run sync-cards` e depois
+`node scripts/translation-todo.ts faltando.json` para listar as frases que ainda não têm
+tradução.
 
 Markup do texto:
 
 | Markup | Significado |
 | --- | --- |
 | `**NOME**` | nome da habilidade (rótulo escuro) |
+| `__Evasive__` | palavra-chave em negrito (não traduzir) |
 | `{E}` | exaurir |
 | `{I}` | tinta |
 | `{S}` | força |
 | `{W}` | vontade |
 | `{L}` | lore |
+| `{IW}` | tinteiro (inkwell) |
 | `(…)` | lembrete, sai em itálico |
-
-Uma habilidade por linha. Para mudar um termo em todas as cartas (por exemplo, o nome de uma
-palavra-chave), edite `src/data/glossary.ts`.
 
 ## Desenvolvimento
 
