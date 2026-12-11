@@ -4,7 +4,7 @@ import { useCart } from "@/state/CartContext";
 import { directImageUrl } from "@/lib/renderCard";
 import { exportCartToPdf, cardsPerPage, type PageSize } from "@/lib/pdf";
 import { canOverlay, resolveTranslation, useLocalTranslations } from "@/lib/translate";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -85,8 +85,23 @@ export function CartSidebar({ open, onClose }: CartSidebarProps) {
 
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="right" className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md">
-        <SheetHeader className="border-b px-4 py-3">
+      <SheetContent
+        side="right"
+        showCloseButton={false}
+        className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md"
+      >
+        <SheetClose
+          render={
+            <Button
+              size="icon"
+              aria-label="Fechar"
+              className="absolute top-3 right-3 z-20 size-10 rounded-full bg-primary text-primary-foreground shadow-lg ring-2 ring-background/60 hover:bg-primary/90 sm:size-9 sm:bg-secondary sm:text-secondary-foreground sm:ring-0 sm:hover:bg-secondary/80"
+            />
+          }
+        >
+          <X className="size-5" />
+        </SheetClose>
+        <SheetHeader className="border-b px-4 py-3 pr-16">
           <SheetTitle className="font-heading text-2xl font-bold tracking-wide">Impressão</SheetTitle>
           <SheetDescription>
             {totalCopies} {totalCopies === 1 ? "cópia" : "cópias"}
