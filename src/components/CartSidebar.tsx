@@ -17,15 +17,15 @@ interface Settings {
   pageSize: PageSize;
   cropMarks: boolean;
   translate: boolean;
-  proxyMark: boolean;
   scale: number;
 }
 
-const DEFAULTS: Settings = { pageSize: "a4", cropMarks: true, translate: true, proxyMark: true, scale: 1 };
+const DEFAULTS: Settings = { pageSize: "a4", cropMarks: true, translate: true, scale: 1 };
 
 function loadSettings(): Settings {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}") };
+    const { proxyMark: _old, ...saved } = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}");
+    return { ...DEFAULTS, ...saved };
   } catch {
     return DEFAULTS;
   }
@@ -67,7 +67,7 @@ export function CartSidebar({ open, onClose }: CartSidebarProps) {
     setError(null);
     setProgress({ done: 0, total: totalCopies });
     try {
-      await exportCartToPdf(lines, settings, setProgress);
+      await exportCartToPdf(lines, { ...settings, proxyMark: false }, setProgress);
     } catch (err) {
       console.error(err);
       setError("Erro ao gerar o PDF. Tente de novo.");
@@ -76,7 +76,7 @@ export function CartSidebar({ open, onClose }: CartSidebarProps) {
     }
   }
 
-  const check = (k: "translate" | "proxyMark" | "cropMarks", label: string) => (
+  const check = (k: "translate" | "cropMarks", label: string) => (
     <Label className="flex cursor-pointer items-center gap-2.5 font-normal">
       <Checkbox checked={settings[k]} onCheckedChange={(c) => upd(k, c === true)} />
       {label}
@@ -154,7 +154,6 @@ export function CartSidebar({ open, onClose }: CartSidebarProps) {
           <SheetFooter className="gap-3 border-t px-4 py-4">
             <div className="space-y-2.5 text-sm">
               {check("translate", "Imprimir em português (quando houver tradução)")}
-              {check("proxyMark", "Marcar “PROXY” na borda")}
               {check("cropMarks", "Guias de corte")}
             </div>
             <div className="grid grid-cols-[1fr_1.5fr] gap-2">
