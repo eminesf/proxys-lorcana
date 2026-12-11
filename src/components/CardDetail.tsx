@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Minus, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader2, Minus, Plus, X } from "lucide-react";
 import type { Card } from "@/types";
 import { useCart } from "@/state/CartContext";
 import { directImageUrl, renderCardUrl } from "@/lib/renderCard";
@@ -12,7 +12,7 @@ import {
   translationKey,
   useLocalTranslations,
 } from "@/lib/translate";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -31,7 +31,21 @@ interface CardDetailProps {
 export function CardDetail({ card, setName, onClose, onPrev, onNext }: CardDetailProps) {
   return (
     <Dialog open={!!card} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[calc(100dvh-1.5rem)] w-full overflow-y-auto p-3 sm:max-w-4xl sm:p-5">
+      <DialogContent
+        showCloseButton={false}
+        className="max-h-[calc(100dvh-1.5rem)] w-full overflow-y-auto p-3 sm:max-w-4xl sm:p-5"
+      >
+        <DialogClose
+          render={
+            <Button
+              size="icon"
+              aria-label="Fechar"
+              className="absolute top-2 right-2 z-20 size-10 rounded-full bg-primary text-primary-foreground shadow-lg ring-2 ring-background/60 hover:bg-primary/90 sm:top-3 sm:right-3 sm:size-9 sm:bg-secondary sm:text-secondary-foreground sm:ring-0 sm:hover:bg-secondary/80"
+            />
+          }
+        >
+          <X className="size-5" />
+        </DialogClose>
         {card && <DetailBody card={card} setName={setName} onPrev={onPrev} onNext={onNext} />}
       </DialogContent>
     </Dialog>
@@ -108,46 +122,7 @@ function DetailBody({ card, setName, onPrev, onNext }: Omit<CardDetailProps, "ca
     else onPrev?.();
   };
 
-  return (
-    <div className="grid gap-4 sm:grid-cols-[minmax(0,380px)_minmax(0,1fr)] sm:gap-6">
-      <div
-        className="relative mx-auto w-full max-w-[340px] touch-pan-y select-none sm:max-w-none"
-        onTouchStart={onTouchStart}
-        onTouchEnd={onTouchEnd}
-      >
-        {showingPt ? (
-          preview ? (
-            <img src={preview} alt={`${key} (PT-BR)`} className="aspect-[674/940] w-full rounded-[4.5%]" />
-          ) : (
-            <div className="flex aspect-[674/940] w-full items-center justify-center rounded-[4.5%] bg-muted p-4 text-center text-sm text-muted-foreground">
-              {previewError ? "Não consegui gerar a prévia." : "Gerando prévia em PT-BR…"}
-            </div>
-          )
-        ) : (
-          <img src={directImageUrl(card, "large")} alt={key} className="aspect-[674/940] w-full rounded-[4.5%]" />
-        )}
-        {onPrev && (
-          <Button variant="secondary" size="icon" onClick={onPrev} aria-label="Anterior" className="absolute top-1/2 -left-1 size-9 -translate-y-1/2 rounded-full opacity-90 shadow-lg">
-            <ChevronLeft />
-          </Button>
-        )}
-        {onNext && (
-          <Button variant="secondary" size="icon" onClick={onNext} aria-label="Próxima" className="absolute top-1/2 -right-1 size-9 -translate-y-1/2 rounded-full opacity-90 shadow-lg">
-            <ChevronRight />
-          </Button>
-        )}
-      </div>
-
-      <div className="min-w-0 space-y-4">
-        <div className="pr-8">
-          <DialogTitle className="font-heading text-3xl font-bold tracking-wide">{card.name}</DialogTitle>
-          {card.version && <p className="text-lg text-primary">{card.version}</p>}
-          <DialogDescription className="mt-1">
-            {setName} · #{card.number} · {card.rarity.replace("_", " ")}
-            {card.illustrators.length > 0 && <> · Arte: {card.illustrators.join(", ")}</>}
-          </DialogDescription>
-        </div>
-
+  const toggleRow = (
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex rounded-full bg-muted p-1">
             {[
@@ -171,6 +146,92 @@ function DetailBody({ card, setName, onPrev, onNext }: Omit<CardDetailProps, "ca
             {SOURCE_LABEL[tr.source]}
           </Badge>
         </div>
+  );
+
+  const addControl = (
+    <>
+              {qty === 0 ? (
+                <Button className="h-10 px-5" onClick={() => add(card)}>
+                  Adicionar à impressão
+                </Button>
+              ) : (
+                <div className="flex h-10 items-center gap-2 rounded-lg bg-muted px-1">
+                  <Button variant="ghost" size="icon" onClick={() => setQty(card, qty - 1)} aria-label="Diminuir">
+                    <Minus />
+                  </Button>
+                  <span className="min-w-28 text-center text-sm font-semibold">{qty} na impressão</span>
+                  <Button variant="ghost" size="icon" onClick={() => add(card)} aria-label="Aumentar">
+                    <Plus />
+                  </Button>
+                </div>
+              )}
+    </>
+  );
+
+  return (
+    <div className="grid gap-4 sm:grid-cols-[minmax(0,380px)_minmax(0,1fr)] sm:gap-6">
+      <div
+        className="relative mx-auto w-full max-w-[min(340px,calc(58dvh*674/940))] touch-pan-y select-none sm:max-w-none"
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+      >
+        {showingPt ? (
+          preview ? (
+            <img src={preview} alt={`${key} (PT-BR)`} className="aspect-[674/940] w-full rounded-[4.5%]" />
+          ) : (
+            <div className="relative">
+              <img
+                src={directImageUrl(card, "large")}
+                alt=""
+                aria-hidden
+                className="aspect-[674/940] w-full rounded-[4.5%] opacity-40 blur-[1px]"
+              />
+              <div
+                role="status"
+                className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center text-sm font-medium"
+              >
+                {previewError ? (
+                  <span className="rounded-lg bg-background/80 px-3 py-2">Não consegui gerar a prévia.</span>
+                ) : (
+                  <>
+                    <Loader2 className="size-10 animate-spin text-primary drop-shadow" />
+                    <span className="rounded-lg bg-background/80 px-3 py-1.5">Traduzindo a carta…</span>
+                  </>
+                )}
+              </div>
+            </div>
+          )
+        ) : (
+          <img src={directImageUrl(card, "large")} alt={key} className="aspect-[674/940] w-full rounded-[4.5%]" />
+        )}
+        {onPrev && (
+          <Button variant="secondary" size="icon" onClick={onPrev} aria-label="Anterior" className="absolute top-1/2 -left-1 size-9 -translate-y-1/2 rounded-full opacity-90 shadow-lg">
+            <ChevronLeft />
+          </Button>
+        )}
+        {onNext && (
+          <Button variant="secondary" size="icon" onClick={onNext} aria-label="Próxima" className="absolute top-1/2 -right-1 size-9 -translate-y-1/2 rounded-full opacity-90 shadow-lg">
+            <ChevronRight />
+          </Button>
+        )}
+      </div>
+
+      <div className="-mt-1 flex flex-col items-center gap-2 sm:hidden">
+        {toggleRow}
+        {!editing && <div className="flex justify-center">{addControl}</div>}
+      </div>
+
+      <div className="min-w-0 space-y-4">
+        <div className="pr-8">
+          <DialogTitle className="font-heading text-3xl font-bold tracking-wide">{card.name}</DialogTitle>
+          {card.version && <p className="text-lg text-primary">{card.version}</p>}
+          <DialogDescription className="mt-1">
+            {setName} · #{card.number} · {card.rarity.replace("_", " ")}
+            {card.illustrators.length > 0 && <> · Arte: {card.illustrators.join(", ")}</>}
+          </DialogDescription>
+        </div>
+
+        <div className="hidden sm:block">{toggleRow}</div>
         {!overlayOk && (
           <p className="text-sm text-muted-foreground">
             Carta com moldura especial ({card.rarity}): é impressa no original. Para jogar em português, imprima a
@@ -194,21 +255,7 @@ function DetailBody({ card, setName, onPrev, onNext }: Omit<CardDetailProps, "ca
             </section>
 
             <div className="flex flex-wrap gap-2 pt-1">
-              {qty === 0 ? (
-                <Button className="h-10 px-5" onClick={() => add(card)}>
-                  Adicionar à impressão
-                </Button>
-              ) : (
-                <div className="flex h-10 items-center gap-2 rounded-lg bg-muted px-1">
-                  <Button variant="ghost" size="icon" onClick={() => setQty(card, qty - 1)} aria-label="Diminuir">
-                    <Minus />
-                  </Button>
-                  <span className="min-w-28 text-center text-sm font-semibold">{qty} na impressão</span>
-                  <Button variant="ghost" size="icon" onClick={() => add(card)} aria-label="Aumentar">
-                    <Plus />
-                  </Button>
-                </div>
-              )}
+              <div className="hidden sm:contents">{addControl}</div>
               {card.text && (
                 <Button
                   variant="outline"
