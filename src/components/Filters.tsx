@@ -178,8 +178,11 @@ export function Filters({ value, onChange, sets, resultCount }: FiltersProps) {
     onChange({ ...value, format, set: inFormat(value.set, format) || value.set === ALL ? value.set : ALL });
 
   return (
-    <div className="space-y-3">
-      <div className="relative">
+    <>
+      {/* Busca fixa no topo no mobile (logo abaixo do cabeçalho de 3.5rem + borda). Precisa ser
+          filha direta do <main> para o sticky valer pela página toda. */}
+      <div className="sticky top-[calc(3.5rem+1px)] z-20 -mx-3 bg-background/90 px-3 py-2 backdrop-blur sm:static sm:mx-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+        <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           type="search"
@@ -189,6 +192,7 @@ export function Filters({ value, onChange, sets, resultCount }: FiltersProps) {
           onChange={(e) => set("query", e.target.value)}
           className="h-11 pl-9 text-base"
         />
+        </div>
       </div>
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-center">
         <FilterSelect label="Formato" value={value.format} onChange={setFormat} groups={formatGroups} />
@@ -203,6 +207,6 @@ export function Filters({ value, onChange, sets, resultCount }: FiltersProps) {
           <span className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">{resultCount} cartas</span>
         </div>
       </div>
-    </div>
+    </>
   );
 }
