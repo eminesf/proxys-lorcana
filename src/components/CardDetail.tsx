@@ -52,12 +52,10 @@ function DetailBody({ card, setName, onPrev, onNext }: Omit<CardDetailProps, "ca
   const [previewError, setPreviewError] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
-  const [copied, setCopied] = useState(false);
   const showingPt = showPt && translated && overlayOk && !!tr.text;
 
   useEffect(() => {
     setEditing(false);
-    setCopied(false);
   }, [card.id]);
 
   useEffect(() => {
@@ -78,22 +76,45 @@ function DetailBody({ card, setName, onPrev, onNext }: Omit<CardDetailProps, "ca
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (editing) return;
-      if (e.key === "ArrowLeft") onPrev?.();
-      if (e.key === "ArrowRight") onNext?.();
+      if (editing || e.altKey || e.ctrlKey || e.metaKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (e.key === "ArrowLeft" && onPrev) {
+        e.preventDefault();
+        onPrev();
+      } else if (e.key === "ArrowRight" && onNext) {
+        e.preventDefault();
+        onNext();
+      }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [onPrev, onNext, editing]);
 
-  async function copyJson() {
-    await navigator.clipboard.writeText(JSON.stringify({ [key]: { text: tr.text } }, null, 2).slice(2, -2));
-    setCopied(true);
-  }
+  // Arrastar para o lado (mobile): horizontal > 50px e mais horizontal que vertical.
+  const [touchStart, setTouchStart] = useState<{ x: number; y: number } | null>(null);
+  const onTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    setTouchStart({ x: t.clientX, y: t.clientY });
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    if (!touchStart) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touchStart.x;
+    const dy = t.clientY - touchStart.y;
+    setTouchStart(null);
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    if (dx < 0) onNext?.();
+    else onPrev?.();
+  };
 
   return (
     <div className="grid gap-4 sm:grid-cols-[minmax(0,380px)_minmax(0,1fr)] sm:gap-6">
-      <div className="relative mx-auto w-full max-w-[340px] sm:max-w-none">
+      <div
+        className="relative mx-auto w-full max-w-[340px] touch-pan-y select-none sm:max-w-none"
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+      >
         {showingPt ? (
           preview ? (
             <img src={preview} alt={`${key} (PT-BR)`} className="aspect-[674/940] w-full rounded-[4.5%]" />
@@ -198,11 +219,6 @@ function DetailBody({ card, setName, onPrev, onNext }: Omit<CardDetailProps, "ca
                   }}
                 >
                   {translated ? "Sugerir correção" : "Traduzir esta carta"}
-                </Button>
-              )}
-              {translated && tr.text && (
-                <Button variant="ghost" className="h-10" onClick={copyJson}>
-                  {copied ? "Copiado!" : "Copiar JSON"}
                 </Button>
               )}
               {tr.source === "local" && (
