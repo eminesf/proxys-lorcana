@@ -1,0 +1,115 @@
+// Icones de Lorcana em SVG (viewBox 0 0 24 24), usados tanto no canvas
+// (Path2D) quanto no HTML. Desenhados a partir dos simbolos das cartas.
+
+export type IconKind = "E" | "I" | "S" | "W" | "L";
+
+export interface IconLayer {
+  d: string;
+  /** "ink" = cor do texto, "paper" = cor do fundo (vazado) */
+  color: "ink" | "paper";
+  /** contorno em vez de preenchimento */
+  stroke?: number;
+  evenOdd?: boolean;
+}
+
+function circle(cx: number, cy: number, r: number) {
+  return `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0Z`;
+}
+
+function polygon(points: [number, number][]) {
+  return `M${points.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join("L")}Z`;
+}
+
+// Forca: anel com 8 pontas e miolo vazado (o "sol" das cartas).
+function strengthPath() {
+  const pts: [number, number][] = [];
+  for (let i = 0; i < 16; i++) {
+    const a = (i * Math.PI) / 8 - Math.PI / 2;
+    const r = i % 2 ? 8.2 : 11.5;
+    pts.push([12 + r * Math.cos(a), 12 + r * Math.sin(a)]);
+  }
+  return polygon(pts) + circle(12, 12, 5.6);
+}
+
+// Tinta: hexagono vazado.
+function inkPath() {
+  const hex = (r: number) =>
+    polygon(
+      Array.from({ length: 6 }, (_, i) => {
+        const a = Math.PI / 6 + (i * Math.PI) / 3;
+        return [12 + r * Math.cos(a), 12 + r * Math.sin(a)] as [number, number];
+      })
+    );
+  return hex(11) + hex(7.6);
+}
+
+export const ICONS: Record<IconKind, IconLayer[]> = {
+  // Exaurir: disco cheio com seta circular vazada.
+  E: [
+    { d: circle(12, 12, 11.5), color: "ink" },
+    { d: "M16.6 9.2A5.6 5.6 0 1 0 17.4 14", color: "paper", stroke: 2.3 },
+    { d: "M14.4 7.4L19.4 7.6L17.6 12.2Z", color: "paper" },
+  ],
+  I: [{ d: inkPath(), color: "ink", evenOdd: true }],
+  S: [{ d: strengthPath(), color: "ink", evenOdd: true }],
+  // Vontade: escudo.
+  W: [
+    {
+      d:
+        "M3.5 3H20.5V11C20.5 16.5 16.5 20 12 22.5C7.5 20 3.5 16.5 3.5 11Z" +
+        "M7 6.5H17V11C17 14.3 14.9 16.6 12 18.5C9.1 16.6 7 14.3 7 11Z",
+      color: "ink",
+      evenOdd: true,
+    },
+  ],
+  // Lore: losango de lados curvos, com miolo vazado.
+  L: [
+    {
+      d:
+        "M12 .8Q13.4 10.6 19.5 12Q13.4 13.4 12 23.2Q10.6 13.4 4.5 12Q10.6 10.6 12 .8Z" +
+        "M12 8.6L14.1 12L12 15.4L9.9 12Z",
+      color: "ink",
+      evenOdd: true,
+    },
+  ],
+};
+
+const pathCache = new Map<string, Path2D>();
+function toPath2D(d: string) {
+  let p = pathCache.get(d);
+  if (!p) {
+    p = new Path2D(d);
+    pathCache.set(d, p);
+  }
+  return p;
+}
+
+/** Desenha um icone centrado em (cx, cy) com o tamanho dado. */
+export function drawIcon(
+  ctx: CanvasRenderingContext2D,
+  kind: IconKind,
+  cx: number,
+  cy: number,
+  size: number,
+  ink: string,
+  paper: string
+) {
+  const s = size / 24;
+  ctx.save();
+  ctx.translate(cx - size / 2, cy - size / 2);
+  ctx.scale(s, s);
+  for (const layer of ICONS[kind]) {
+    const color = layer.color === "ink" ? ink : paper;
+    const p = toPath2D(layer.d);
+    if (layer.stroke) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = layer.stroke;
+      ctx.lineCap = "round";
+      ctx.stroke(p);
+    } else {
+      ctx.fillStyle = color;
+      ctx.fill(p, layer.evenOdd ? "evenodd" : "nonzero");
+    }
+  }
+  ctx.restore();
+}

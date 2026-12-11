@@ -1,0 +1,243 @@
+import { useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight, Minus, Plus } from "lucide-react";
+import type { Card } from "@/types";
+import { useCart } from "@/state/CartContext";
+import { directImageUrl, renderCardUrl } from "@/lib/renderCard";
+import {
+  SOURCE_LABEL,
+  canOverlay,
+  englishAsMarkup,
+  resolveTranslation,
+  setLocalTranslation,
+  translationKey,
+  useLocalTranslations,
+} from "@/lib/translate";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { Textarea } from "@/components/ui/textarea";
+import { CardText } from "./CardText";
+import { cn } from "@/lib/utils";
+
+interface CardDetailProps {
+  card: Card | null;
+  setName: string;
+  onClose: () => void;
+  onPrev?: () => void;
+  onNext?: () => void;
+}
+
+export function CardDetail({ card, setName, onClose, onPrev, onNext }: CardDetailProps) {
+  return (
+    <Dialog open={!!card} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[calc(100dvh-1.5rem)] w-full overflow-y-auto p-3 sm:max-w-4xl sm:p-5">
+        {card && <DetailBody card={card} setName={setName} onPrev={onPrev} onNext={onNext} />}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function DetailBody({ card, setName, onPrev, onNext }: Omit<CardDetailProps, "card" | "onClose"> & { card: Card }) {
+  const local = useLocalTranslations();
+  const tr = resolveTranslation(card, local);
+  const key = translationKey(card);
+  const { qtyOf, add, setQty } = useCart();
+  const qty = qtyOf(card.id);
+
+  const overlayOk = canOverlay(card);
+  const translated = tr.source !== "none";
+  const [showPt, setShowPt] = useState(true);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [previewError, setPreviewError] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [copied, setCopied] = useState(false);
+  const showingPt = showPt && translated && overlayOk && !!tr.text;
+
+  useEffect(() => {
+    setEditing(false);
+    setCopied(false);
+  }, [card.id]);
+
+  useEffect(() => {
+    let alive = true;
+    setPreview(null);
+    setPreviewError(false);
+    if (!showingPt) return;
+    renderCardUrl(card, { translate: true, proxyMark: false })
+      .then((u) => alive && setPreview(u))
+      .catch((e) => {
+        console.error(e);
+        if (alive) setPreviewError(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [card, showingPt, tr.text]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (editing) return;
+      if (e.key === "ArrowLeft") onPrev?.();
+      if (e.key === "ArrowRight") onNext?.();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onPrev, onNext, editing]);
+
+  async function copyJson() {
+    await navigator.clipboard.writeText(JSON.stringify({ [key]: { text: tr.text } }, null, 2).slice(2, -2));
+    setCopied(true);
+  }
+
+  return (
+    <div className="grid gap-4 sm:grid-cols-[minmax(0,380px)_minmax(0,1fr)] sm:gap-6">
+      <div className="relative mx-auto w-full max-w-[340px] sm:max-w-none">
+        {showingPt ? (
+          preview ? (
+            <img src={preview} alt={`${key} (PT-BR)`} className="aspect-[674/940] w-full rounded-[4.5%]" />
+          ) : (
+            <div className="flex aspect-[674/940] w-full items-center justify-center rounded-[4.5%] bg-muted p-4 text-center text-sm text-muted-foreground">
+              {previewError ? "Não consegui gerar a prévia." : "Gerando prévia em PT-BR…"}
+            </div>
+          )
+        ) : (
+          <img src={directImageUrl(card, "large")} alt={key} className="aspect-[674/940] w-full rounded-[4.5%]" />
+        )}
+        {onPrev && (
+          <Button variant="secondary" size="icon" onClick={onPrev} aria-label="Anterior" className="absolute top-1/2 -left-1 size-9 -translate-y-1/2 rounded-full opacity-90 shadow-lg">
+            <ChevronLeft />
+          </Button>
+        )}
+        {onNext && (
+          <Button variant="secondary" size="icon" onClick={onNext} aria-label="Próxima" className="absolute top-1/2 -right-1 size-9 -translate-y-1/2 rounded-full opacity-90 shadow-lg">
+            <ChevronRight />
+          </Button>
+        )}
+      </div>
+
+      <div className="min-w-0 space-y-4">
+        <div className="pr-8">
+          <DialogTitle className="font-heading text-3xl font-bold tracking-wide">{card.name}</DialogTitle>
+          {card.version && <p className="text-lg text-primary">{card.version}</p>}
+          <DialogDescription className="mt-1">
+            {setName} · #{card.number} · {card.rarity.replace("_", " ")}
+            {card.illustrators.length > 0 && <> · Arte: {card.illustrators.join(", ")}</>}
+          </DialogDescription>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-full bg-muted p-1">
+            {[
+              { pt: false, label: "Original" },
+              { pt: true, label: "PT-BR" },
+            ].map((o) => (
+              <button
+                key={o.label}
+                disabled={o.pt && !(translated && overlayOk && tr.text)}
+                onClick={() => setShowPt(o.pt)}
+                className={cn(
+                  "rounded-full px-4 py-1 text-sm transition-colors disabled:opacity-40",
+                  showingPt === o.pt ? "bg-primary font-semibold text-primary-foreground" : "text-muted-foreground"
+                )}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+          <Badge variant={translated ? "default" : "secondary"} className={cn(translated && "bg-emerald-600 text-white")}>
+            {SOURCE_LABEL[tr.source]}
+          </Badge>
+        </div>
+        {!overlayOk && (
+          <p className="text-sm text-muted-foreground">
+            Carta com moldura especial ({card.rarity}): é impressa no original. Para jogar em português, imprima a
+            versão comum da mesma carta.
+          </p>
+        )}
+
+        {!editing ? (
+          <>
+            {translated && tr.text && (
+              <section className="space-y-1.5">
+                <h3 className="text-xs font-semibold tracking-widest text-primary uppercase">Texto em português</h3>
+                <CardText markup={tr.text} />
+              </section>
+            )}
+            <Separator />
+            <section className="space-y-1.5 text-muted-foreground">
+              <h3 className="text-xs font-semibold tracking-widest text-primary/80 uppercase">Texto original</h3>
+              {card.text ? <CardText markup={englishAsMarkup(card.text)} /> : <p className="italic">Sem habilidades.</p>}
+              {card.flavor && <p className="whitespace-pre-line italic opacity-80">{card.flavor}</p>}
+            </section>
+
+            <div className="flex flex-wrap gap-2 pt-1">
+              {qty === 0 ? (
+                <Button className="h-10 px-5" onClick={() => add(card)}>
+                  Adicionar à impressão
+                </Button>
+              ) : (
+                <div className="flex h-10 items-center gap-2 rounded-lg bg-muted px-1">
+                  <Button variant="ghost" size="icon" onClick={() => setQty(card, qty - 1)} aria-label="Diminuir">
+                    <Minus />
+                  </Button>
+                  <span className="min-w-28 text-center text-sm font-semibold">{qty} na impressão</span>
+                  <Button variant="ghost" size="icon" onClick={() => add(card)} aria-label="Aumentar">
+                    <Plus />
+                  </Button>
+                </div>
+              )}
+              {card.text && (
+                <Button
+                  variant="outline"
+                  className="h-10"
+                  onClick={() => {
+                    setDraft(tr.text || englishAsMarkup(card.text));
+                    setEditing(true);
+                  }}
+                >
+                  {translated ? "Sugerir correção" : "Traduzir esta carta"}
+                </Button>
+              )}
+              {translated && tr.text && (
+                <Button variant="ghost" className="h-10" onClick={copyJson}>
+                  {copied ? "Copiado!" : "Copiar JSON"}
+                </Button>
+              )}
+              {tr.source === "local" && (
+                <Button variant="ghost" className="h-10 text-destructive" onClick={() => setLocalTranslation(key, null)}>
+                  Descartar minha edição
+                </Button>
+              )}
+            </div>
+          </>
+        ) : (
+          <section className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              <code>**NOME**</code> nome da habilidade, <code>__Evasive__</code> palavra-chave em negrito (não traduza),{" "}
+              <code>{"{E}"}</code> exaurir, <code>{"{I}"}</code> tinta, <code>{"{S}"}</code> força,{" "}
+              <code>{"{W}"}</code> vontade, <code>{"{L}"}</code> lore. Uma habilidade por linha. A edição fica salva só
+              neste navegador; para valer para todo mundo, copie o JSON e mande para a organização.
+            </p>
+            <Textarea rows={7} value={draft} onChange={(e) => setDraft(e.target.value)} className="text-base" />
+            <div className="flex gap-2">
+              <Button
+                onClick={() => {
+                  setLocalTranslation(key, { text: draft.trim() });
+                  setEditing(false);
+                  setShowPt(true);
+                }}
+              >
+                Salvar
+              </Button>
+              <Button variant="ghost" onClick={() => setEditing(false)}>
+                Cancelar
+              </Button>
+            </div>
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}
