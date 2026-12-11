@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Loader2, Minus, Plus, X } from "lucide-react";
 import type { Card } from "@/types";
 import { useCart } from "@/state/CartContext";
@@ -46,13 +46,13 @@ export function CardDetail({ card, setName, onClose, onPrev, onNext }: CardDetai
         >
           <X className="size-5" />
         </DialogClose>
-        {card && <DetailBody card={card} setName={setName} onPrev={onPrev} onNext={onNext} />}
+        {card && <DetailBody card={card} setName={setName} onPrev={onPrev} onNext={onNext} onClose={onClose} />}
       </DialogContent>
     </Dialog>
   );
 }
 
-function DetailBody({ card, setName, onPrev, onNext }: Omit<CardDetailProps, "card" | "onClose"> & { card: Card }) {
+function DetailBody({ card, setName, onPrev, onNext, onClose }: Omit<CardDetailProps, "card"> & { card: Card }) {
   const local = useLocalTranslations();
   const tr = resolveTranslation(card, local);
   const key = translationKey(card);
@@ -105,18 +105,38 @@ function DetailBody({ card, setName, onPrev, onNext }: Omit<CardDetailProps, "ca
     return () => window.removeEventListener("keydown", onKey, true);
   }, [onPrev, onNext, editing]);
 
-  // Arrastar para o lado (mobile): horizontal > 50px e mais horizontal que vertical.
-  const [touchStart, setTouchStart] = useState<{ x: number; y: number } | null>(null);
+  // Gestos no mobile: arrastar para o lado troca de carta; arrastar para baixo (com o
+  // modal no topo da rolagem) fecha a carta.
+  const touchStart = useRef<{ x: number; y: number; atTop: boolean; pulling: boolean } | null>(null);
+  const [pullDown, setPullDown] = useState(0);
+  const CLOSE_DISTANCE = 110;
   const onTouchStart = (e: React.TouchEvent) => {
     const t = e.touches[0];
-    setTouchStart({ x: t.clientX, y: t.clientY });
+    const scroller = (e.currentTarget as HTMLElement).closest('[data-slot="dialog-content"]');
+    touchStart.current = { x: t.clientX, y: t.clientY, atTop: !scroller || scroller.scrollTop <= 0, pulling: false };
+  };
+  const onTouchMove = (e: React.TouchEvent) => {
+    const start = touchStart.current;
+    if (!start?.atTop) return;
+    const t = e.touches[0];
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    start.pulling = dy > 0 && dy > Math.abs(dx) * 1.2;
+    setPullDown(start.pulling ? dy : 0);
   };
   const onTouchEnd = (e: React.TouchEvent) => {
-    if (!touchStart) return;
+    const start = touchStart.current;
+    if (!start) return;
     const t = e.changedTouches[0];
-    const dx = t.clientX - touchStart.x;
-    const dy = t.clientY - touchStart.y;
-    setTouchStart(null);
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    const wasPulling = start.pulling;
+    touchStart.current = null;
+    setPullDown(0);
+    if (wasPulling && dy >= CLOSE_DISTANCE) {
+      onClose();
+      return;
+    }
     if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
     if (dx < 0) onNext?.();
     else onPrev?.();
@@ -169,11 +189,23 @@ function DetailBody({ card, setName, onPrev, onNext }: Omit<CardDetailProps, "ca
   );
 
   return (
-    <div className="grid gap-4 sm:grid-cols-[minmax(0,380px)_minmax(0,1fr)] sm:gap-6">
+    <div
+      className="grid gap-4 sm:grid-cols-[minmax(0,380px)_minmax(0,1fr)] sm:gap-6"
+      style={{
+        transform: pullDown ? `translateY(${pullDown}px)` : undefined,
+        opacity: pullDown ? Math.max(0.35, 1 - pullDown / (CLOSE_DISTANCE * 3)) : undefined,
+        transition: pullDown ? "none" : "transform 200ms ease, opacity 200ms ease",
+      }}
+    >
       <div
         className="relative mx-auto w-full max-w-[min(340px,calc(58dvh*674/940))] touch-pan-y select-none sm:max-w-none"
         onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
+        onTouchCancel={() => {
+          touchStart.current = null;
+          setPullDown(0);
+        }}
       >
         {showingPt ? (
           preview ? (
