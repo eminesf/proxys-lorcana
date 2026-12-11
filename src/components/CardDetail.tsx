@@ -47,7 +47,7 @@ function DetailBody({ card, setName, onPrev, onNext }: Omit<CardDetailProps, "ca
 
   const overlayOk = canOverlay(card);
   const translated = tr.source !== "none";
-  const [showPt, setShowPt] = useState(true);
+  const [showPt, setShowPt] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [previewError, setPreviewError] = useState(false);
   const [editing, setEditing] = useState(false);
