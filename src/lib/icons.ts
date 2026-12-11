@@ -52,16 +52,8 @@ export const ICONS: Record<IconKind, IconLayer[]> = {
   ],
   I: [{ d: inkPath(), color: "ink", evenOdd: true }],
   S: [{ d: strengthPath(), color: "ink", evenOdd: true }],
-  // Vontade: escudo.
-  W: [
-    {
-      d:
-        "M3.2 1.5H20.8V10.6C20.8 16.4 16.8 20.3 12 22.5C7.2 20.3 3.2 16.4 3.2 10.6Z" +
-        "M6.9 5.1H17.1V10.7C17.1 14.2 15 16.7 12 18.6C9 16.7 6.9 14.2 6.9 10.7Z",
-      color: "ink",
-      evenOdd: true,
-    },
-  ],
+  // Vontade: escudo preenchido.
+  W: [{ d: "M3.2 1.5H20.8V10.6C20.8 16.4 16.8 20.3 12 22.5C7.2 20.3 3.2 16.4 3.2 10.6Z", color: "ink" }],
   // Lore: losango de lados curvos, com miolo vazado.
   L: [
     {
