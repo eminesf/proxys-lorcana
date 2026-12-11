@@ -1,4 +1,5 @@
-import { Search } from "lucide-react";
+import { useRef } from "react";
+import { Search, X } from "lucide-react";
 import type { CardSet } from "@/types";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -138,6 +139,7 @@ interface FiltersProps {
 
 export function Filters({ value, onChange, sets, resultCount }: FiltersProps) {
   const set = <K extends keyof FilterState>(k: K, v: FilterState[K]) => onChange({ ...value, [k]: v });
+  const searchRef = useRef<HTMLInputElement>(null);
 
   const visibleSets = [...sets].reverse().filter((s) => inFormat(s.code, value.format));
   const setGroups: OptionGroup[] = [
@@ -188,10 +190,24 @@ export function Filters({ value, onChange, sets, resultCount }: FiltersProps) {
           type="search"
           inputMode="search"
           placeholder="Buscar por nome, versão, texto ou número…"
+          ref={searchRef}
           value={value.query}
           onChange={(e) => set("query", e.target.value)}
-          className="h-11 pl-9 text-base"
+          className="h-11 pr-12 pl-9 text-base [&::-webkit-search-cancel-button]:appearance-none"
         />
+        {value.query && (
+          <button
+            type="button"
+            aria-label="Limpar busca"
+            onClick={() => {
+              set("query", "");
+              searchRef.current?.focus();
+            }}
+            className="absolute top-1/2 right-1.5 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow transition-colors hover:bg-primary/85"
+          >
+            <X className="size-4.5" strokeWidth={2.75} />
+          </button>
+        )}
         </div>
       </div>
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-center">
