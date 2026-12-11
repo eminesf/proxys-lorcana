@@ -42,7 +42,7 @@ Markup do texto:
 | `{S}` | força |
 | `{W}` | vontade |
 | `{L}` | lore |
-| `{IW}` | tinteiro (inkwell) |
+| `{IW}` | inkwell |
 | `(…)` | lembrete, sai em itálico |
 
 ## Desenvolvimento
