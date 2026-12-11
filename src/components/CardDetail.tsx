@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Loader2, Minus, Plus, X } from "lucide-react";
 import type { Card } from "@/types";
 import { useCart } from "@/state/CartContext";
@@ -33,7 +34,7 @@ export function CardDetail({ card, setName, onClose, onPrev, onNext }: CardDetai
     <Dialog open={!!card} onOpenChange={(o) => !o && onClose()}>
       <DialogContent
         showCloseButton={false}
-        className="max-h-[calc(100dvh-1.5rem)] w-full overflow-y-auto p-3 sm:max-w-4xl sm:p-5"
+        className="max-h-[calc(100dvh-1.5rem)] w-full overflow-y-auto overscroll-contain p-3 sm:max-w-4xl sm:p-5"
       >
         <DialogClose
           render={
@@ -105,42 +106,87 @@ function DetailBody({ card, setName, onPrev, onNext, onClose }: Omit<CardDetailP
     return () => window.removeEventListener("keydown", onKey, true);
   }, [onPrev, onNext, editing]);
 
-  // Gestos no mobile: arrastar para o lado troca de carta; arrastar para baixo (com o
-  // modal no topo da rolagem) fecha a carta.
-  const touchStart = useRef<{ x: number; y: number; atTop: boolean; pulling: boolean } | null>(null);
-  const [pullDown, setPullDown] = useState(0);
+  // Gestos no mobile: a carta acompanha o dedo. Para o lado troca de carta; para baixo
+  // (com o modal no topo da rolagem) fecha. A direção é decidida no começo do gesto.
+  type Drag = { x: number; y: number; atTop: boolean; mode: "none" | "x" | "y" };
+  const touchStart = useRef<Drag | null>(null);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [animating, setAnimating] = useState(true);
   const CLOSE_DISTANCE = 110;
+  const SWIPE_DISTANCE = 60;
+  const resetDrag = () => {
+    touchStart.current = null;
+    setAnimating(true);
+    setOffset({ x: 0, y: 0 });
+  };
   const onTouchStart = (e: React.TouchEvent) => {
     const t = e.touches[0];
     const scroller = (e.currentTarget as HTMLElement).closest('[data-slot="dialog-content"]');
-    touchStart.current = { x: t.clientX, y: t.clientY, atTop: !scroller || scroller.scrollTop <= 0, pulling: false };
+    touchStart.current = { x: t.clientX, y: t.clientY, atTop: !scroller || scroller.scrollTop <= 0, mode: "none" };
   };
   const onTouchMove = (e: React.TouchEvent) => {
     const start = touchStart.current;
-    if (!start?.atTop) return;
+    if (!start) return;
     const t = e.touches[0];
     const dx = t.clientX - start.x;
     const dy = t.clientY - start.y;
-    start.pulling = dy > 0 && dy > Math.abs(dx) * 1.2;
-    setPullDown(start.pulling ? dy : 0);
+    if (start.mode === "none") {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+      if (Math.abs(dx) > Math.abs(dy) && (onPrev || onNext)) start.mode = "x";
+      else if (dy > 0 && start.atTop) start.mode = "y";
+      else {
+        touchStart.current = null; // rolagem normal
+        return;
+      }
+      setAnimating(false);
+    }
+    if (start.mode === "x") {
+      // Resistência quando não há carta naquela direção.
+      const blocked = (dx > 0 && !onPrev) || (dx < 0 && !onNext);
+      setOffset({ x: blocked ? dx / 4 : dx, y: 0 });
+    } else {
+      setOffset({ x: 0, y: Math.max(0, dy) });
+    }
   };
   const onTouchEnd = (e: React.TouchEvent) => {
     const start = touchStart.current;
-    if (!start) return;
+    if (!start || start.mode === "none") {
+      touchStart.current = null;
+      return;
+    }
     const t = e.changedTouches[0];
     const dx = t.clientX - start.x;
     const dy = t.clientY - start.y;
-    const wasPulling = start.pulling;
     touchStart.current = null;
-    setPullDown(0);
-    if (wasPulling && dy >= CLOSE_DISTANCE) {
-      onClose();
+    setAnimating(true);
+    if (start.mode === "y") {
+      if (dy >= CLOSE_DISTANCE) {
+        setOffset({ x: 0, y: window.innerHeight });
+        setTimeout(onClose, 160);
+      } else setOffset({ x: 0, y: 0 });
       return;
     }
-    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-    if (dx < 0) onNext?.();
-    else onPrev?.();
+    const go = dx < 0 ? onNext : onPrev;
+    if (Math.abs(dx) < SWIPE_DISTANCE || !go) {
+      setOffset({ x: 0, y: 0 });
+      return;
+    }
+    // Sai pelo lado, troca a carta e a nova entra pelo lado oposto.
+    const w = window.innerWidth;
+    setOffset({ x: dx < 0 ? -w : w, y: 0 });
+    setTimeout(() => {
+      go();
+      setAnimating(false);
+      setOffset({ x: dx < 0 ? w : -w, y: 0 });
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          setAnimating(true);
+          setOffset({ x: 0, y: 0 });
+        })
+      );
+    }, 160);
   };
+  const pullProgress = Math.min(1, offset.y / CLOSE_DISTANCE);
 
   const toggleRow = (
         <div className="flex flex-wrap items-center gap-2">
@@ -192,19 +238,39 @@ function DetailBody({ card, setName, onPrev, onNext, onClose }: Omit<CardDetailP
     <div
       className="grid gap-4 sm:grid-cols-[minmax(0,380px)_minmax(0,1fr)] sm:gap-6"
       style={{
-        transform: pullDown ? `translateY(${pullDown}px)` : undefined,
-        opacity: pullDown ? Math.max(0.35, 1 - pullDown / (CLOSE_DISTANCE * 3)) : undefined,
-        transition: pullDown ? "none" : "transform 200ms ease, opacity 200ms ease",
+        transform: offset.y ? `translateY(${offset.y}px)` : undefined,
+        opacity: offset.y ? Math.max(0.35, 1 - offset.y / (CLOSE_DISTANCE * 3)) : undefined,
+        transition: animating ? "transform 160ms ease-out, opacity 160ms ease-out" : "none",
       }}
     >
+      {offset.y > 0 &&
+        createPortal(
+          <div
+            aria-hidden
+            className="pointer-events-none fixed inset-x-0 bottom-8 z-[60] flex justify-center sm:hidden"
+            style={{ opacity: Math.min(1, offset.y / 40) }}
+          >
+            <div
+              className={cn(
+                "flex size-16 items-center justify-center rounded-full border-2 border-red-500 text-red-500 shadow-xl transition-colors",
+                pullProgress >= 1 ? "bg-red-600 text-white" : "bg-background/90"
+              )}
+              style={{ transform: `scale(${0.7 + pullProgress * 0.4})` }}
+            >
+              <X className="size-8" strokeWidth={3} />
+            </div>
+          </div>,
+          document.body
+        )}
       <div
         className="relative mx-auto w-full max-w-[min(340px,calc(58dvh*674/940))] touch-pan-y select-none sm:max-w-none"
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
-        onTouchCancel={() => {
-          touchStart.current = null;
-          setPullDown(0);
+        onTouchCancel={resetDrag}
+        style={{
+          transform: offset.x ? `translateX(${offset.x}px) rotate(${offset.x / 30}deg)` : undefined,
+          transition: animating ? "transform 160ms ease-out" : "none",
         }}
       >
         {showingPt ? (
