@@ -1,7 +1,7 @@
 // Texto "rico" das cartas: **NOME DE HABILIDADE** (rotulo escuro),
 // __Palavra-chave__ (negrito), {E}/{I}/{S}/{W}/{L} e lembretes entre
 // parenteses (italico). Quebra de linha e desenho no canvas.
-import { drawIcon, type IconKind } from "./icons";
+import { ICON_SCALE, drawIcon, type IconKind } from "./icons";
 
 export const FONT_FAMILY = '"Barlow Semi Condensed", "Arial Narrow", sans-serif';
 
@@ -72,7 +72,7 @@ function font(size: number, italic: boolean, bold: boolean) {
 const LABEL_PAD = 0.28; // em, padding horizontal do rotulo de habilidade
 
 function measurePiece(ctx: CanvasRenderingContext2D, p: Piece, size: number): number {
-  if (p.kind === "icon") return size * 0.95;
+  if (p.kind === "icon") return size * (0.95 + (ICON_SCALE[p.icon] - 1) * 0.6);
   if (p.kind === "label") {
     ctx.font = font(size, false, true);
     return ctx.measureText(p.text).width + size * LABEL_PAD * 2;
@@ -157,7 +157,7 @@ export function drawLines(
         ctx.textBaseline = "middle";
         ctx.fillText(piece.text, x + px + size * LABEL_PAD, mid + size * 0.04);
       } else {
-        drawIcon(ctx, piece.icon, x + px + width / 2, mid, size * 0.8, colors.text, colors.labelText);
+        drawIcon(ctx, piece.icon, x + px + width / 2, mid, size * 0.8 * ICON_SCALE[piece.icon], colors.text, colors.labelText);
       }
     }
     cy += size * LINE_HEIGHT;

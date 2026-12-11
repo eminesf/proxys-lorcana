@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ICONS, type IconKind } from "@/lib/icons";
+import { ICONS, ICON_SCALE, type IconKind } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
 const ICON_TITLE: Record<IconKind, string> = {
@@ -14,7 +14,8 @@ export function LorcanaIcon({ kind, className }: { kind: IconKind; className?: s
   return (
     <svg
       viewBox="0 0 24 24"
-      className={cn("inline-block size-[1.05em] -translate-y-[0.08em] align-middle", className)}
+      className={cn("inline-block -translate-y-[0.08em] align-middle", className)}
+      style={{ width: `${1.05 * ICON_SCALE[kind]}em`, height: `${1.05 * ICON_SCALE[kind]}em`, margin: ICON_SCALE[kind] > 1 ? "-0.15em 0" : undefined }}
       role="img"
       aria-label={ICON_TITLE[kind]}
     >

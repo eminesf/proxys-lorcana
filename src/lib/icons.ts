@@ -66,13 +66,16 @@ export const ICONS: Record<IconKind, IconLayer[]> = {
   L: [
     {
       d:
-        "M12 .8Q13.4 10.6 19.5 12Q13.4 13.4 12 23.2Q10.6 13.4 4.5 12Q10.6 10.6 12 .8Z" +
-        "M12 8.6L14.1 12L12 15.4L9.9 12Z",
+        "M12 .5Q14 10 20.8 12Q14 14 12 23.5Q10 14 3.2 12Q10 10 12 .5Z" +
+        "M12 8.2L14.3 12L12 15.8L9.7 12Z",
       color: "ink",
       evenOdd: true,
     },
   ],
 };
+
+/** Escala extra por icone: o losango de lore e fino e parecia menor que os outros. */
+export const ICON_SCALE: Record<IconKind, number> = { E: 1, I: 1, S: 1, W: 1, L: 1.6 };
 
 const pathCache = new Map<string, Path2D>();
 function toPath2D(d: string) {
